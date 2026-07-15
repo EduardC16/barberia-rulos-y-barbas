@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rulos y Barbas - Sistema Profesional de Turnos</title>
+    <!-- Tailwind CSS para diseño moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome para iconos de la barbería -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts para tipografía premium -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .vintage-title {
+            font-family: 'Cinzel', serif;
+        }
+        /* Scrollbar personalizado para las listas de turnos */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #f59e0b;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-neutral-950 text-neutral-100 min-h-screen flex flex-col justify-between p-4 md:p-8 selection:bg-amber-500 selection:text-neutral-950">
+
+    <!-- Contenedor Principal -->
+    <div class="w-full max-w-6xl mx-auto bg-neutral-900 rounded-3xl shadow-[0_0_50px_rgba(0,0,0,0.9)] border border-neutral-800 overflow-hidden flex flex-col justify-between min-h-[85vh] relative">
+        
+        <!-- Encabezado con el nuevo logotipo SVG clásico de barbería -->
+        <header class="border-b border-neutral-800 bg-neutral-950/90 backdrop-blur px-8 py-6 flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="flex items-center gap-4">
+                <!-- Logotipo SVG: Emblema clásico de barbería de alta definición -->
+                <div class="text-amber-500 flex items-center justify-center w-16 h-16 shrink-0 filter drop-shadow-[0_0_10px_rgba(245,158,11,0.3)]">
+                    <svg viewBox="0 0 100 100" class="w-14 h-14">
+                        <circle cx="50" cy="50" r="45" fill="none" stroke="#f59e0b" stroke-width="2.5" />
+                        <circle cx="50" cy="50" r="41" fill="#0a0a0a" />
+                        <!-- Tijeras cruzadas -->
+                        <path d="M 33,65 A 5,5 0 1,1 25,58 L 46,46 L 68,24" stroke="#f59e0b" stroke-width="2.5" fill="none" stroke-linecap="round" />
+                        <path d="M 67,65 A 5,5 0 1,0 75,58 L 54,46 L 32,24" stroke="#f59e0b" stroke-width="2.5" fill="none" stroke-linecap="round" />
+                        <!-- Eje de las tijeras -->
+                        <circle cx="50" cy="50" r="2.5" fill="#f59e0b" />
+                        <!-- Peinilla tradicional -->
+                        <path d="M 28,38 H 72 M 32,38 V 44 M 37,38 V 44 M 42,38 V 44 M 47,38 V 44 M 52,38 V 44 M 57,38 V 44 M 62,38 V 44 M 67,38 V 44 M 72,38 V 44" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" />
+                        <!-- Poste de barbero central -->
+                        <rect x="44" y="52" width="12" height="26" rx="2" fill="#0a0a0a" stroke="#f59e0b" stroke-width="2" />
+                        <!-- Líneas diagonales del poste -->
+                        <path d="M 44,57 L 56,63 M 44,64 L 56,70 M 44,71 L 53,75" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" />
+                        <path d="M 42,52 H 58 M 42,78 H 58" stroke="#f59e0b" stroke-width="2" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="vintage-title text-3xl md:text-4xl font-extrabold tracking-widest text-amber-500">RULOS & BARBAS</h1>
+                    <p class="text-xs text-neutral-400 uppercase tracking-widest mt-0.5">Control de Congestión y Estilo Premium</p>
+                </div>
+            </div>
+            
+            <div class="bg-neutral-900/90 border border-neutral-800 px-4 py-2 rounded-xl flex items-center gap-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                <span id="liveClock" class="font-mono text-xs tracking-wider text-neutral-300">Cargando...</span>
+            </div>
+        </header>
+
+        <!-- GRID PRINCIPAL (Dos columnas según el ejemplo del profesor) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-neutral-800 flex-grow">
+            
+            <!-- SECCIÓN IZQUIERDA: Interfaz de Cliente para agendar -->
+            <section class="lg:col-span-7 p-6 md:p-8 flex flex-col justify-between gap-6">
+                <form id="formTurno" class="space-y-5" onsubmit="event.preventDefault();">
+                    <h2 class="text-xl font-bold flex items-center gap-2 mb-4">
+                        <i class="fa-solid fa-calendar-check text-amber-500"></i>
+                        Agendar Cita
+                    </h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <!-- Nombre del Cliente -->
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold uppercase text-neutral-400 mb-1">Nombre Completo</label>
+                            <input type="text" id="nombreCliente" placeholder="Ej. Carlos Mendoza" required 
+                                class="w-full p-3 rounded-xl bg-neutral-950 border border-neutral-800 text-sm focus:border-amber-500 transition outline-none">
+                        </div>
+
+                        <!-- Selección de Barbero -->
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-neutral-400 mb-1">Barbero Favorito</label>
+                            <div class="relative">
+                                <select id="barbero" onchange="actualizarHorariosDisponibles()" 
+                                    class="w-full p-3 rounded-xl bg-neutral-950 border border-neutral-800 text-sm appearance-none outline-none focus:border-amber-500 cursor-pointer">
+                                    <option value="Fernando">Fernando</option>
+                                    <option value="José">José</option>
+                                </select>
+                                <i class="fa-solid fa-chevron-down absolute right-4 top-4 text-xs text-neutral-500 pointer-events-none"></i>
+                            </div>
+                        </div>
+
+                        <!-- Selección de Fecha (Apertura de calendario integrada) -->
+                        <div onclick="document.getElementById('fechaTurno').showPicker()" class="cursor-pointer">
+                            <label class="block text-xs font-bold uppercase text-neutral-400 mb-1">Fecha del Turno</label>
+                            <div class="relative">
+                                <input type="date" id="fechaTurno" required onchange="actualizarHorariosDisponibles()"
+                                    class="w-full p-3 rounded-xl bg-neutral-950 border border-neutral-800 text-sm outline-none focus:border-amber-500 cursor-pointer text-neutral-200">
+                                <i class="fa-solid fa-calendar-days absolute right-4 top-4 text-xs text-amber-500 pointer-events-none"></i>
+                            </div>
+                        </div>
+
+                        <!-- Selección de Hora (Cuadrícula visual inteligente) -->
+                        <div class="md:col-span-2 relative">
+                            <label class="block text-xs font-bold uppercase text-neutral-400 mb-1">Hora de Atención (Clic para desplegar disponibles)</label>
+                            <div class="relative">
+                                <input type="text" id="horaTurno" placeholder="Selecciona una hora..." readonly required onclick="toggleSelectorHoras()"
+                                    class="w-full p-3 rounded-xl bg-neutral-950 border border-neutral-800 text-sm font-mono cursor-pointer outline-none focus:border-amber-500 text-amber-500 font-bold">
+                                <i class="fa-solid fa-clock absolute right-4 top-4 text-xs text-amber-500 pointer-events-none"></i>
+                            </div>
+                            
+                            <!-- Contenedor Desplegable de Horas -->
+                            <div id="contenedorHoras" class="hidden absolute z-50 mt-2 p-4 bg-neutral-950 border border-neutral-800 rounded-2xl shadow-2xl w-full max-w-sm">
+                                <p class="text-[10px] text-neutral-500 uppercase font-bold mb-3">Horas disponibles para reservar:</p>
+                                <div id="gridHoras" class="grid grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
+                                    <!-- Dinámico con JS -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Selección de Servicios y Combos con precios y duraciones variables -->
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold uppercase text-neutral-400 mb-1">Servicio o Combo</label>
+                            <div class="relative">
+                                <select id="servicio" onchange="actualizarDetalles()" 
+                                    class="w-full p-3 rounded-xl bg-neutral-950 border border-neutral-800 text-sm appearance-none outline-none focus:border-amber-500 cursor-pointer">
+                                    <option value="corte" data-precio="20000" data-duracion="30">Corte de Cabello - $20.000 (30 min)</option>
+                                    <option value="barba" data-precio="15000" data-duracion="30">Arreglo de Barba - $15.000 (30 min)</option>
+                                    <option value="cejas-r" data-precio="5000" data-duracion="15">Cejas Rasuradas - $5.000 (15 min)</option>
+                                    <option value="cejas-c" data-precio="10000" data-duracion="30">Cejas con Cera - $10.000 (30 min)</option>
+                                    <option value="combo-urb" data-precio="25000" data-duracion="45">Combo Estilo Urbano (Corte + Cejas) - $25.000 (45 min)</option>
+                                    <option value="combo-cab" data-precio="30000" data-duracion="45">Combo El Caballero (Corte + Barba) - $30.000 (45 min)</option>
+                                    <option value="combo-ley" data-precio="35000" data-duracion="60">Combo Leyenda Barber (Completo) - $35.000 (1 hora)</option>
+                                </select>
+                                <i class="fa-solid fa-scissors absolute right-4 top-4 text-xs text-neutral-500 pointer-events-none"></i>
+                            </div>
+                        </div>
+
+                        <!-- Adicional Lavado Champú -->
+                        <div class="md:col-span-2 flex items-center justify-between bg-neutral-950 p-4 rounded-xl border border-neutral-800 hover:border-amber-500/50 transition">
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid fa-soap text-amber-500 text-lg"></i>
+                                <div>
+                                    <span class="text-xs font-bold uppercase text-neutral-300 block">¿Agregar Lavado Champú?</span>
+                                    <span class="text-[10px] text-neutral-500">+ $5.000 adicionales (+10 min de duración)</span>
+                                </div>
+                            </div>
+                            <input type="checkbox" id="adicionalShampoo" onchange="actualizarDetalles()" 
+                                class="w-5 h-5 rounded-md accent-amber-500 bg-neutral-900 border-neutral-800 cursor-pointer">
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Panel de Resumen de Compra / Cotización e Inicio del Agendamiento -->
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4 p-5 bg-neutral-950 rounded-2xl border border-neutral-800 mt-4">
+                    <div>
+                        <span class="text-[10px] uppercase font-bold text-neutral-500 tracking-wider">Total Estimado del Turno</span>
+                        <div class="flex items-baseline gap-2">
+                            <span id="precioVisual" class="text-3xl font-extrabold text-amber-500 font-mono">$20.000</span>
+                            <span id="duracionVisual" class="text-xs text-neutral-400 italic font-mono">(30 min)</span>
+                        </div>
+                    </div>
+                    <button onclick="procesarTurno()" 
+                        class="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 active:scale-95 text-neutral-950 font-extrabold py-4 px-8 rounded-xl transition duration-200 uppercase text-xs tracking-wider cursor-pointer">
+                        Confirmar y Agendar
+                    </button>
+                </div>
+            </section>
+
+            <!-- SECCIÓN DERECHA: Panel de Administración e Historial de Turnos -->
+            <section class="lg:col-span-5 p-6 md:p-8 bg-neutral-950/30 flex flex-col justify-between gap-6">
+                <div class="space-y-6">
+                    <h2 class="text-xl font-bold flex items-center gap-2 border-b border-neutral-800 pb-3">
+                        <i class="fa-solid fa-sliders text-amber-500"></i>
+                        Parámetros de Barbería
+                    </h2>
+
+                    <!-- Configuración de Horario de Atención -->
+                    <div class="bg-neutral-950 p-4 rounded-xl border border-neutral-800 space-y-3">
+                        <label class="block text-xs font-bold uppercase text-neutral-400">Rango Horario de Servicio</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <span class="text-[10px] text-neutral-500 uppercase font-semibold">Apertura</span>
+                                <input type="time" id="configApertura" value="08:00" onchange="actualizarHorariosDisponibles()" 
+                                    class="w-full mt-1 bg-neutral-900 border border-neutral-800 text-xs text-neutral-200 p-2 rounded-lg outline-none focus:border-amber-500">
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-neutral-500 uppercase font-semibold">Cierre</span>
+                                <input type="time" id="configCierre" value="20:00" onchange="actualizarHorariosDisponibles()" 
+                                    class="w-full mt-1 bg-neutral-900 border border-neutral-800 text-xs text-neutral-200 p-2 rounded-lg outline-none focus:border-amber-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Configuración de Festivos / Descanso -->
+                    <div class="bg-neutral-950 p-4 rounded-xl border border-neutral-800 flex justify-between items-center hover:border-red-950 transition">
+                        <div>
+                            <span class="text-xs font-bold uppercase text-neutral-300 block">Día de Descanso / Festivo</span>
+                            <span class="text-[10px] text-neutral-500">Bloquea por completo el agendamiento</span>
+                        </div>
+                        <input type="checkbox" id="configFestivo" onchange="actualizarHorariosDisponibles()" 
+                            class="w-5 h-5 rounded-md accent-red-500 bg-neutral-900 border-neutral-800 cursor-pointer">
+                    </div>
+
+                    <!-- Pantalla Interactiva de Logs del Sistema -->
+                    <div>
+                        <span class="text-xs font-bold uppercase text-neutral-400 block mb-2">Estado del Sistema</span>
+                        <div id="resultado" class="p-4 rounded-xl bg-neutral-950 border border-neutral-800 text-xs text-neutral-400 font-mono min-h-[50px] flex items-center justify-center text-center">
+                            Esperando agendamiento de turnos...
+                        </div>
+                    </div>
+
+                    <!-- Listado de Turnos del Día -->
+                    <div class="border-t border-neutral-800 pt-5">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="text-xs font-bold uppercase text-amber-500 tracking-wider">Turnos Agendados</h3>
+                            <!-- Botón disparador del diálogo personalizado de eliminación -->
+                            <button id="btnLimpiarDialog" onclick="abrirConfirmarLimpieza()" class="text-[10px] text-red-400 hover:text-red-500 uppercase font-bold transition">
+                                <i class="fa-solid fa-trash-can mr-1"></i> Borrar Todo
+                            </button>
+                        </div>
+                        <div id="listaTurnos" class="space-y-2 max-h-48 overflow-y-auto pr-2">
+                            <!-- Inyectado mediante JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-[10px] text-center text-neutral-600 tracking-wide mt-4">
+                    Desarrollado para la Clase de Programación de Software - Barbería Rulos & Barbas
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Modal Personalizado para Confirmar "Borrar Todo" (Sin usar confirm() nativo) -->
+    <div id="modalConfirmacion" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4">
+        <div class="bg-neutral-900 border border-neutral-800 p-6 rounded-2xl max-w-sm w-full text-center space-y-4">
+            <div class="w-12 h-12 bg-red-950/40 text-red-500 rounded-full flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <h4 class="text-sm font-bold text-neutral-100 uppercase tracking-wider">¿Vaciando el Registro?</h4>
+                <p class="text-[10px] text-neutral-400 mt-1">¿Estás seguro de que deseas vaciar por completo todos los turnos registrados de Rulos & Barbas? Esta acción no se puede deshacer.</p>
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button onclick="cerrarConfirmarLimpieza()" class="flex-1 py-2 rounded-xl border border-neutral-800 text-xs font-bold text-neutral-400 hover:bg-neutral-800 transition">
+                    Cancelar
+                </button>
+                <button onclick="confirmarLimpiezaTotal()" class="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-neutral-100 text-xs font-bold transition">
+                    Sí, borrar todo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT DE LÓGICA Y REGLAS DE NEGOCIO -->
+    <script>
+        // Cargar base de datos local del navegador
+        let turnos = JSON.parse(localStorage.getItem('turnos_barberia')) || [];
+
+        // Inicializar fecha de hoy por defecto al cargar
+        document.addEventListener('DOMContentLoaded', () => {
+            const hoy = new Date().toISOString().split('T')[0];
+            document.getElementById('fechaTurno').value = hoy;
+            document.getElementById('fechaTurno').min = hoy; // No permitir fechas pasadas
+            
+            setInterval(reloj, 1000);
+            reloj();
+            actualizarDetalles();
+            renderTurnos();
+
+            // Cerrar el panel de horas si se hace clic afuera
+            document.addEventListener('click', (e) => {
+                const cont = document.getElementById('contenedorHoras');
+                const hInput = document.getElementById('horaTurno');
+                if(cont && !cont.contains(e.target) && e.target !== hInput) {
+                    cont.classList.add('hidden');
+                }
+            });
+        });
+
+        // Reloj digital en vivo en la cabecera
+        function reloj() {
+            const ahora = new Date();
+            document.getElementById('liveClock').innerText = ahora.toLocaleString('es-CO', {
+                dateStyle: 'medium',
+                timeStyle: 'medium'
+            });
+        }
+
+        // Mostrar / Ocultar rejilla de horas
+        function toggleSelectorHoras() {
+            const cont = document.getElementById('contenedorHoras');
+            cont.classList.toggle('hidden');
+            if(!cont.classList.contains('hidden')) {
+                actualizarHorariosDisponibles();
+            }
+        }
+
+        // Calcular costo y tiempos de forma dinámica en base al servicio seleccionado
+        function actualizarDetalles() {
+            const selectServicio = document.getElementById('servicio');
+            const opcionSeleccionada = selectServicio.options[selectServicio.selectedIndex];
+            
+            let precio = parseInt(opcionSeleccionada.dataset.precio);
+            let duracion = parseInt(opcionSeleccionada.dataset.duracion);
+            
+            // Si el champú está seleccionado, sumar tiempo y costo
+            if(document.getElementById('adicionalShampoo').checked) {
+                precio += 5000;
+                duracion += 10;
+            }
+            
+            // Renderizar formato de moneda COP
+            document.getElementById('precioVisual').innerText = `$${precio.toLocaleString('es-CO')}`;
+            
+            // Renderizar duración en formato amigable
+            let textoDuracion = `${duracion} min`;
+            if (duracion >= 60) {
+                const horas = Math.floor(duracion / 60);
+                const minutos = duracion % 60;
+                textoDuracion = minutos > 0 ? `${horas} h ${minutos} min` : `${horas} h`;
+            }
+            document.getElementById('duracionVisual').innerText = `(${textoDuracion})`;
+        }
+
+        // Algoritmo dinámico para detectar colisiones y generar horas disponibles cada 30 minutos
+        function actualizarHorariosDisponibles() {
+            const grid = document.getElementById('gridHoras');
+            const fecha = document.getElementById('fechaTurno').value;
+            const barbero = document.getElementById('barbero').value;
+            const apertura = document.getElementById('configApertura').value;
+            const cierre = document.getElementById('configCierre').value;
+            
+            grid.innerHTML = "";
+            let horaActual = apertura;
+            
+            // Filtrar todos los turnos del barbero para la fecha seleccionada
+            const turnosHoy = turnos.filter(t => t.fecha === fecha && t.barbero === barbero);
+
+            while(horaActual < cierre) {
+                const btn = document.createElement('button');
+                btn.type = "button";
+                btn.className = "p-2 text-[10px] font-mono bg-neutral-900 border border-neutral-800 rounded-lg text-neutral-300 hover:bg-amber-500 hover:text-neutral-950 transition font-bold cursor-pointer";
+                
+                // Algoritmo de detección de superposición de horarios (Overlap Collision Algorithm)
+                const estaOcupado = turnosHoy.some(t => {
+                    const inicioExistente = t.hora;
+                    const finExistente = sumarMinutos(t.hora, t.duracion);
+                    
+                    // Queremos ver si el slot 'horaActual' colisiona dentro del rango del turno agendado
+                    return (horaActual >= inicioExistente && horaActual < finExistente);
+                });
+
+                btn.innerText = formato12Horas(horaActual);
+
+                if(estaOcupado) {
+                    btn.className = "p-2 text-[10px] font-mono bg-red-950/40 text-red-500 border border-red-900/40 rounded-lg cursor-not-allowed";
+                    btn.disabled = true;
+                    btn.innerText += " (Ocupado)";
+                } else {
+                    const h = horaActual;
+                    btn.onclick = () => {
+                        document.getElementById('horaTurno').value = formato12Horas(h);
+                        document.getElementById('contenedorHoras').classList.add('hidden');
+                    };
+                }
+                
+                grid.appendChild(btn);
+                horaActual = sumarMinutos(horaActual, 30); // Intervalo de 30 minutos
+            }
+
+            if(grid.innerHTML === "") {
+                grid.innerHTML = `<span class="col-span-3 text-[10px] text-neutral-500 text-center py-4">Sin horarios dentro de este rango.</span>`;
+            }
+        }
+
+        // Sumar minutos a un String con formato militar 'HH:MM'
+        function sumarMinutos(hora, mins) {
+            let [h, m] = hora.split(':').map(Number);
+            m += mins;
+            while(m >= 60) {
+                h++;
+                m -= 60;
+            }
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        // Convertir formato militar de 24H a 12H (AM/PM)
+        function formato12Horas(hora) {
+            let [h, m] = hora.split(':').map(Number);
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            h = h % 12;
+            h = h ? h : 12; // Si es 0 colocar 12
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`;
+        }
+
+        // Convertir formato de 12H a militar de 24H para procesamiento de colisiones
+        function formatoMilitar(hora12) {
+            const [tiempo, ampm] = hora12.split(' ');
+            let [h, m] = tiempo.split(':').map(Number);
+            if(ampm === 'PM' && h !== 12) h += 12;
+            if(ampm === 'AM' && h === 12) h = 0;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        // Procesar y validar la creación del nuevo turno
+        function procesarTurno() {
+            const nombre = document.getElementById('nombreCliente').value.trim();
+            const fecha = document.getElementById('fechaTurno').value;
+            const horaVisual = document.getElementById('horaTurno').value;
+            const barbero = document.getElementById('barbero').value;
+            const selectServicio = document.getElementById('servicio');
+            const servicioTexto = selectServicio.options[selectServicio.selectedIndex].text.split(' - ')[0];
+            const esFestivo = document.getElementById('configFestivo').checked;
+            
+            const opcionSeleccionada = selectServicio.options[selectServicio.selectedIndex];
+            let duracion = parseInt(opcionSeleccionada.dataset.duracion);
+            let precio = parseInt(opcionSeleccionada.dataset.precio);
+            
+            if(document.getElementById('adicionalShampoo').checked) {
+                duracion += 10;
+                precio += 5000;
+            }
+
+            // Validaciones
+            if(!nombre) return mostrarMensaje("Error: Por favor, introduce el nombre del cliente", "red");
+            if(!horaVisual) return mostrarMensaje("Error: Selecciona una hora de atención disponible", "red");
+            if(esFestivo) return mostrarMensaje("Error: No se pueden asignar turnos en días de descanso / festivos", "red");
+
+            const horaMilitar = formatoMilitar(horaVisual);
+
+            // Validar que no choque con otra cita (doble validación de seguridad de servidor simulada)
+            const turnosHoy = turnos.filter(t => t.fecha === fecha && t.barbero === barbero);
+            const colisiona = turnosHoy.some(t => {
+                const tIni = t.hora;
+                const tFin = sumarMinutos(t.hora, t.duracion);
+                return (horaMilitar >= tIni && horaMilitar < tFin);
+            });
+
+            if(colisiona) {
+                return mostrarMensaje(`Error: El barbero ${barbero} ya tiene una cita reservada que se cruza a esta hora`, "red");
+            }
+
+            // Guardar Turno
+            const nuevoTurno = {
+                nombre,
+                fecha,
+                hora: horaMilitar,
+                barbero,
+                servicio: servicioTexto,
+                duracion,
+                total: precio
+            };
+
+            turnos.push(nuevoTurno);
+            // Ordenar los turnos cronológicamente por hora militar
+            turnos.sort((a, b) => a.hora.localeCompare(b.hora));
+            
+            localStorage.setItem('turnos_barberia', JSON.stringify(turnos));
+            
+            mostrarMensaje(`¡Agendado con éxito! ${nombre} con ${barbero} a las ${horaVisual}`, "emerald");
+            
+            // Limpiar formulario cliente
+            document.getElementById('nombreCliente').value = "";
+            document.getElementById('horaTurno').value = "";
+            document.getElementById('adicionalShampoo').checked = false;
+            
+            actualizarDetalles();
+            renderTurnos();
+        }
+
+        // Renderizar los turnos agendados dinámicamente según la fecha y barbero actual
+        function renderTurnos() {
+            const lista = document.getElementById('listaTurnos');
+            const fechaSeleccionada = document.getElementById('fechaTurno').value;
+            lista.innerHTML = "";
+
+            const turnosFecha = turnos.filter(t => t.fecha === fechaSeleccionada);
+
+            if(turnosFecha.length === 0) {
+                lista.innerHTML = `<div class="text-[10px] text-neutral-500 text-center py-4 bg-neutral-900/50 rounded-xl border border-neutral-800">No hay turnos registrados para esta fecha.</div>`;
+                return;
+            }
+
+            turnosFecha.forEach((t, index) => {
+                const item = document.createElement('div');
+                item.className = "text-[10px] bg-neutral-950 p-3 rounded-xl border border-neutral-800 flex justify-between items-center hover:border-amber-500/20 transition";
+                
+                let textoDuracion = `${t.duracion} min`;
+                if(t.duracion >= 60) {
+                    const h = Math.floor(t.duracion / 60);
+                    const m = t.duracion % 60;
+                    textoDuracion = m > 0 ? `${h}h ${m}m` : `${h}h`;
+                }
+
+                item.innerHTML = `
+                    <div class="flex flex-col gap-0.5">
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-mono font-bold text-amber-500">${formato12Horas(t.hora)}</span>
+                            <span class="text-neutral-500">|</span>
+                            <span class="text-neutral-200 font-bold">${t.nombre}</span>
+                        </div>
+                        <span class="text-[9px] text-neutral-500">Servicio: ${t.servicio} (${textoDuracion}) con <b>${t.barbero}</b></span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="font-mono text-amber-500 font-extrabold">$${t.total.toLocaleString('es-CO')}</span>
+                        <button onclick="eliminarTurno(${index})" class="text-red-500 hover:text-red-400 font-bold p-1 cursor-pointer">
+                            <i class="fa-solid fa-xmark text-sm"></i>
+                        </button>
+                    </div>
+                `;
+                lista.appendChild(item);
+            });
+        }
+
+        // Eliminar un turno específico por index
+        function eliminarTurno(index) {
+            turnos.splice(index, 1);
+            localStorage.setItem('turnos_barberia', JSON.stringify(turnos));
+            mostrarMensaje("Turno removido del registro.", "yellow");
+            renderTurnos();
+        }
+
+        // Abrir ventana de confirmación personalizada
+        function abrirConfirmarLimpieza() {
+            document.getElementById('modalConfirmacion').classList.remove('hidden');
+        }
+
+        // Cerrar ventana de confirmación personalizada
+        function cerrarConfirmarLimpieza() {
+            document.getElementById('modalConfirmacion').classList.add('hidden');
+        }
+
+        // Ejecutar eliminación total al confirmar
+        function confirmarLimpiezaTotal() {
+            turnos = [];
+            localStorage.removeItem('turnos_barberia');
+            mostrarMensaje("Registro de turnos limpiado por completo", "red");
+            cerrarConfirmarLimpieza();
+            renderTurnos();
+        }
+
+        // Mostrar un log/mensaje informativo de estado
+        function mostrarMensaje(texto, color) {
+            const r = document.getElementById('resultado');
+            r.innerText = texto;
+            
+            // Clases utilitarias de Tailwind en base al color
+            if(color === "red") {
+                r.className = "p-4 rounded-xl bg-red-950/20 border border-red-900/50 text-xs text-red-400 font-mono text-center";
+            } else if(color === "emerald") {
+                r.className = "p-4 rounded-xl bg-emerald-950/20 border border-emerald-900/50 text-xs text-emerald-400 font-mono text-center";
+            } else if(color === "yellow") {
+                r.className = "p-4 rounded-xl bg-yellow-950/20 border border-yellow-900/50 text-xs text-yellow-400 font-mono text-center";
+            } else {
+                r.className = "p-4 rounded-xl bg-neutral-950 border border-neutral-800 text-xs text-neutral-400 font-mono text-center";
+            }
+        }
+    </script>
+</body>
+</html>
